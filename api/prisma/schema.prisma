@@ -1,0 +1,133 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Provider {
+  WORDNIK
+  MW_LEARNERS
+  MW_COLLEGIATE
+  FREE_DICTIONARY
+  SEED
+}
+
+enum QuizType {
+  DEFINITION_TO_WORD
+  WORD_TO_DEFINITION
+  SYNONYM
+  FILL_IN_BLANK
+  LISTEN_AND_CHOOSE
+}
+
+enum JobTrigger {
+  CRON
+  ADMIN
+  STARTUP
+  CLI
+}
+
+enum JobStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model Word {
+  id           String         @id @default(cuid())
+  word         String
+  /// UTC calendar day this word is featured.
+  date         DateTime       @unique @db.Date
+  partOfSpeech String?
+  phonetic     String?
+  /// Definition[]: { text, partOfSpeech, source }
+  definitions  Json
+  examples     String[]
+  synonyms     String[]
+  antonyms     String[]
+  /// Inflected forms (from MW meta.stems); used to blank the word in sentences.
+  stems        String[]
+  /// Storage key of the pronunciation mp3; the public URL is derived from it.
+  audioKey     String?
+  sources      Provider[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  questions    QuizQuestion[]
+
+  @@index([word])
+}
+
+model QuizQuestion {
+  id           String   @id @default(cuid())
+  wordId       String
+  word         Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  type         QuizType
+  prompt       String
+  /// Always exactly 4 options.
+  options      String[]
+  correctIndex Int
+  explanation  String
+  position     Int
+
+  @@unique([wordId, position])
+}
+
+model SeedWord {
+  id           String    @id @default(cuid())
+  word         String    @unique
+  partOfSpeech String
+  phonetic     String?
+  definition   String
+  example      String
+  synonyms     String[]
+  antonyms     String[]
+  usedOn       DateTime? @db.Date
+}
+
+/// Raw provider responses (MW and Free Dictionary only; Wordnik's terms forbid caching raw responses).
+/// Misses are cached too, so a word that isn't found is never looked up twice.
+model ProviderCache {
+  id        String   @id @default(cuid())
+  provider  Provider
+  resource  String
+  key       String
+  status    Int
+  payload   Json
+  fetchedAt DateTime @default(now())
+
+  @@unique([provider, resource, key])
+}
+
+model ApiUsage {
+  provider Provider
+  day      DateTime @db.Date
+  calls    Int      @default(0)
+
+  @@id([provider, day])
+}
+
+model JobRun {
+  id            String     @id @default(cuid())
+  date          DateTime   @db.Date
+  trigger       JobTrigger
+  status        JobStatus
+  word          String?
+  externalCalls Int        @default(0)
+  error         String?
+  startedAt     DateTime   @default(now())
+  finishedAt    DateTime?
+
+  @@index([date])
+}
+
+/// Row-based mutex (works through Neon's pooler, unlike session advisory locks).
+model JobLock {
+  name        String   @id
+  holder      String
+  lockedUntil DateTime
+}
