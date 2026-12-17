@@ -8,6 +8,12 @@ export interface CallBudget {
   consume(provider: Provider): Promise<void>;
 }
 
+/**
+ * Separate daily allowances: the daily-word job's calls and dictionary lookups are counted
+ * apart, so a busy day of searching can never stop the next word from being created.
+ */
+export type BudgetPool = 'daily' | 'lookup';
+
 export interface BudgetLimits {
   totalPerDay: number;
   wordnikPerDay: number;
@@ -49,15 +55,17 @@ export class DbCallBudget implements CallBudget {
   constructor(
     private readonly db: Db,
     private readonly limits: BudgetLimits,
+    private readonly pool: BudgetPool = 'daily',
     private readonly now: () => Date = () => new Date(),
   ) {}
 
   async consume(provider: Provider): Promise<void> {
     const day = utcDay(this.now());
     const group = groupOf(provider);
+    const pool = this.pool;
 
     await this.db.$transaction(async (tx) => {
-      const usage = await tx.apiUsage.findMany({ where: { day } });
+      const usage = await tx.apiUsage.findMany({ where: { day, pool } });
       const total = usage.reduce((sum, row) => sum + row.calls, 0);
       const groupTotal = usage
         .filter((row) => groupOf(row.provider) === group)
@@ -68,8 +76,8 @@ export class DbCallBudget implements CallBudget {
       }
 
       await tx.apiUsage.upsert({
-        where: { provider_day: { provider, day } },
-        create: { provider, day, calls: 1 },
+        where: { provider_day_pool: { provider, day, pool } },
+        create: { provider, day, pool, calls: 1 },
         update: { calls: { increment: 1 } },
       });
     });

@@ -30,6 +30,8 @@ enum JobTrigger {
   ADMIN
   STARTUP
   CLI
+  /// Created on demand because the app asked for today's word before the scheduled run.
+  REQUEST
 }
 
 enum JobStatus {
@@ -103,12 +105,15 @@ model ProviderCache {
   @@unique([provider, resource, key])
 }
 
+/// Calls per provider per day, counted separately for each budget pool ("daily" for the
+/// daily-word job, "lookup" for dictionary searches) so searches can't starve the job.
 model ApiUsage {
   provider Provider
   day      DateTime @db.Date
+  pool     String   @default("daily")
   calls    Int      @default(0)
 
-  @@id([provider, day])
+  @@id([provider, day, pool])
 }
 
 model JobRun {

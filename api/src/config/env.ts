@@ -47,6 +47,11 @@ const envSchema = z
     BUDGET_WORDNIK_PER_DAY: intWithDefault(6),
     BUDGET_MW_PER_DAY: intWithDefault(8),
     BUDGET_FREE_DICTIONARY_PER_DAY: intWithDefault(6),
+    // Dictionary searches have their own allowance (MW's free keys allow 1,000 calls a day each).
+    LOOKUP_BUDGET_TOTAL_PER_DAY: intWithDefault(700),
+    LOOKUP_BUDGET_MW_PER_DAY: intWithDefault(400),
+    LOOKUP_BUDGET_FREE_DICTIONARY_PER_DAY: intWithDefault(300),
+    LOOKUP_RATE_LIMIT_MAX: intWithDefault(30, 1),
     HTTP_TIMEOUT_MS: intWithDefault(8000, 500),
     HTTP_MAX_RETRIES: intWithDefault(2),
 
