@@ -13,13 +13,16 @@ import '../../../core/widgets/motion.dart';
 import '../../favorites/favorites_providers.dart';
 import '../data/word.dart';
 
-/// The word, its pronunciation, definitions, example and related words. Shared by Today and the
-/// archive detail screen.
+/// The word, its pronunciation, definitions, example and related words. Shared by Today, the
+/// archive detail screen and dictionary results.
 class WordView extends ConsumerWidget {
-  const WordView({super.key, required this.word, this.label = 'Word of the day'});
+  const WordView({super.key, required this.word, this.label = 'Word of the day', this.onWordTap});
 
-  final Word word;
+  final WordContent word;
   final String label;
+
+  /// When set, synonyms and antonyms become buttons that call it (to look them up).
+  final ValueChanged<String>? onWordTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,14 +75,31 @@ class WordView extends ConsumerWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final synonym in word.synonyms) WordChip(synonym)],
+            children: [
+              for (final synonym in word.synonyms)
+                WordChip(
+                  synonym,
+                  onTap: onWordTap == null ? null : () => onWordTap!(synonym),
+                  semanticLabel: onWordTap == null ? null : 'Look up $synonym',
+                ),
+            ],
           ),
           const SizedBox(height: 24),
         ],
         if (word.antonyms.isNotEmpty) ...[
           const MicroLabel('Antonyms'),
           const SizedBox(height: 8),
-          Text(word.antonyms.join(' · '), style: t.secondary.copyWith(color: c.subtle)),
+          if (onWordTap == null)
+            Text(word.antonyms.join(' · '), style: t.secondary.copyWith(color: c.subtle))
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final antonym in word.antonyms)
+                  WordChip(antonym, onTap: () => onWordTap!(antonym), semanticLabel: 'Look up $antonym'),
+              ],
+            ),
           const SizedBox(height: 24),
         ],
         if (word.examples.length > 1) ...[
@@ -105,16 +125,15 @@ class WordView extends ConsumerWidget {
   }
 }
 
-class _Hero extends ConsumerWidget {
+class _Hero extends StatelessWidget {
   const _Hero({required this.word, required this.label});
 
-  final Word word;
+  final WordContent word;
   final String label;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final saved = ref.watch(isFavoriteProvider(word.id));
+  Widget build(BuildContext context) {
+    final word = this.word;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -133,24 +152,8 @@ class _Hero extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            CircleIconButton(
-              icon: saved ? Icons.bookmark_rounded : LucideIcons.bookmark,
-              color: saved ? c.accent : null,
-              semanticLabel: saved ? 'Remove from saved' : 'Save word',
-              onPressed: () async {
-                final nowSaved = await ref.read(favoritesProvider.notifier).toggle(word);
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(nowSaved ? 'Saved “${word.word}”' : 'Removed from saved'),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-              },
-            ),
+            // Only words of the day can be saved; they're what the Saved tab and quizzes track.
+            if (word is Word) ...[const SizedBox(width: 12), _SaveButton(word: word)],
           ],
         ),
       ],
@@ -158,10 +161,38 @@ class _Hero extends ConsumerWidget {
   }
 }
 
+class _SaveButton extends ConsumerWidget {
+  const _SaveButton({required this.word});
+
+  final Word word;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved = ref.watch(isFavoriteProvider(word.id));
+    return CircleIconButton(
+      icon: saved ? Icons.bookmark_rounded : LucideIcons.bookmark,
+      color: saved ? context.colors.accent : null,
+      semanticLabel: saved ? 'Remove from saved' : 'Save word',
+      onPressed: () async {
+        final nowSaved = await ref.read(favoritesProvider.notifier).toggle(word);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(nowSaved ? 'Saved “${word.word}”' : 'Removed from saved'),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+      },
+    );
+  }
+}
+
 class _Pronunciation extends ConsumerWidget {
   const _Pronunciation({required this.word});
 
-  final Word word;
+  final WordContent word;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -195,7 +226,7 @@ class _Pronunciation extends ConsumerWidget {
 class _ExampleCard extends StatelessWidget {
   const _ExampleCard({required this.word});
 
-  final Word word;
+  final WordContent word;
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +267,7 @@ class _ExampleCard extends StatelessWidget {
 class WordAttribution extends StatelessWidget {
   const WordAttribution({super.key, required this.word});
 
-  final Word word;
+  final WordContent word;
 
   @override
   Widget build(BuildContext context) {

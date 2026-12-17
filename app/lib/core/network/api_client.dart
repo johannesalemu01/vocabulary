@@ -6,7 +6,7 @@ import '../config/app_config.dart';
 enum ApiErrorKind { offline, notFound, server, badResponse }
 
 class ApiException implements Exception {
-  const ApiException(this.kind, this.message, {this.statusCode, this.code});
+  const ApiException(this.kind, this.message, {this.statusCode, this.code, this.details = const {}});
 
   final ApiErrorKind kind;
   final String message;
@@ -14,6 +14,9 @@ class ApiException implements Exception {
 
   /// The backend's error code, e.g. `NOT_FOUND` or `RATE_LIMITED`.
   final String? code;
+
+  /// The full error object from the backend, e.g. with `suggestions` on a dictionary miss.
+  final Map<String, dynamic> details;
 
   bool get isOffline => kind == ApiErrorKind.offline;
 
@@ -84,6 +87,7 @@ class ApiClient {
           message ?? 'Something went wrong on our side.',
           statusCode: status,
           code: code,
+          details: serverError is Map<String, dynamic> ? serverError : const {},
         );
       case DioExceptionType.transformTimeout:
         return const ApiException(ApiErrorKind.badResponse, 'Unexpected response from the server.');

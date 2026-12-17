@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/network/api_client.dart';
@@ -9,6 +10,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/basics.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/states.dart';
+import '../../dictionary/dictionary_providers.dart';
 import '../../quiz/presentation/quiz_button.dart';
 import '../../streak/streak_providers.dart';
 import '../words_providers.dart';
@@ -32,15 +34,25 @@ class TodayScreen extends ConsumerWidget {
           color: context.colors.accent,
           child: switch (today) {
             AsyncValue(:final value?) => _TodayContent(
-                header: _Header(streak: streak.current),
+                // The word's own date, so an older word is never presented as today's.
+                header: _Header(streak: streak.current, date: value.value.day),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (value.fromCache) ...[
                       const Align(alignment: Alignment.centerLeft, child: OfflineBanner()),
                       const SizedBox(height: 24),
+                    ] else if (value.value.date.compareTo(isoDate(DateTime.now().toUtc())) < 0) ...[
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: NoticePill(
+                          icon: LucideIcons.clock,
+                          text: "Today's word isn't ready yet · showing the latest",
+                        ),
+                      ),
+                      const SizedBox(height: 24),
                     ],
-                    WordView(word: value.value),
+                    WordView(word: value.value, onWordTap: (word) => context.push(dictionaryEntryPath(word))),
                     const SizedBox(height: 16),
                     QuizButton(word: value.value),
                     const SizedBox(height: 24),
@@ -99,9 +111,12 @@ class _TodayContent extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.streak});
+  const _Header({required this.streak, this.date});
 
   final int streak;
+
+  /// The shown word's date; today while it's loading.
+  final DateTime? date;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +125,7 @@ class _Header extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              formatLongDate(DateTime.now()),
+              formatLongDate(date ?? DateTime.now()),
               style: context.text.secondary.copyWith(fontWeight: FontWeight.w500),
             ),
           ),

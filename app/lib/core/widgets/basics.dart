@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_text.dart';
+import 'pressable.dart';
 
 /// 11px uppercase label with wide tracking.
 class MicroLabel extends StatelessWidget {
@@ -19,16 +20,24 @@ class MicroLabel extends StatelessWidget {
 }
 
 class WordChip extends StatelessWidget {
-  const WordChip(this.label, {super.key});
+  const WordChip(this.label, {super.key, this.onTap, this.semanticLabel});
 
   final String label;
 
+  /// Makes the chip a button, e.g. to look the word up.
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(999)),
-        child: Text(label, style: context.text.body.copyWith(fontSize: 14, height: 1.2)),
-      );
+  Widget build(BuildContext context) {
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(color: context.colors.surface, borderRadius: BorderRadius.circular(999)),
+      child: Text(label, style: context.text.body.copyWith(fontSize: 14, height: 1.2)),
+    );
+    if (onTap == null) return chip;
+    return Pressable(onTap: onTap, semanticLabel: semanticLabel ?? label, child: chip);
+  }
 }
 
 /// Flame + "12 day streak".

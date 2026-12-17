@@ -8,6 +8,7 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/states.dart';
+import '../../dictionary/dictionary_providers.dart';
 import '../../quiz/presentation/quiz_button.dart';
 import '../words_providers.dart';
 import 'word_view.dart';
@@ -53,7 +54,11 @@ class WordDetailScreen extends ConsumerWidget {
                         const Align(alignment: Alignment.centerLeft, child: OfflineBanner()),
                         const SizedBox(height: 24),
                       ],
-                      WordView(word: value.value, label: 'From the archive'),
+                      WordView(
+                        word: value.value,
+                        label: 'From the archive',
+                        onWordTap: (word) => context.push(dictionaryEntryPath(word)),
+                      ),
                       const SizedBox(height: 16),
                       QuizButton(word: value.value, label: 'Take the quiz'),
                       const SizedBox(height: 24),

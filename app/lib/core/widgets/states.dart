@@ -85,6 +85,18 @@ class OfflineBanner extends StatelessWidget {
   const OfflineBanner({super.key});
 
   @override
+  Widget build(BuildContext context) =>
+      const NoticePill(icon: LucideIcons.wifiOff, text: 'Offline · showing saved content');
+}
+
+/// Small rounded note on the surface tint, e.g. "Offline · showing saved content".
+class NoticePill extends StatelessWidget {
+  const NoticePill({super.key, required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Semantics(
@@ -95,9 +107,9 @@ class OfflineBanner extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.wifiOff, size: 14, color: c.subtle),
+            Icon(icon, size: 14, color: c.subtle),
             const SizedBox(width: 8),
-            Text('Offline · showing saved content', style: context.text.caption),
+            Flexible(child: Text(text, style: context.text.caption)),
           ],
         ),
       ),

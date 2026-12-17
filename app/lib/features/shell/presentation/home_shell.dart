@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_colors.dart';
 
-/// Bottom tab bar: Today · Archive · Saved · Settings.
+/// Bottom tab bar: Today · Dictionary · Archive · Saved · Settings.
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.shell});
 
@@ -12,6 +12,7 @@ class HomeShell extends StatelessWidget {
 
   static const _tabs = [
     (icon: LucideIcons.sun, label: 'Today'),
+    (icon: LucideIcons.bookA, label: 'Dictionary'),
     (icon: LucideIcons.library, label: 'Archive'),
     (icon: LucideIcons.bookmark, label: 'Saved'),
     (icon: LucideIcons.settings, label: 'Settings'),

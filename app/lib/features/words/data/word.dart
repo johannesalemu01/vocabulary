@@ -41,9 +41,26 @@ class Definition {
   Json toJson() => {'text': text, 'partOfSpeech': partOfSpeech, 'source': source};
 }
 
+/// Everything the word screens display. A word of the day ([Word]) and a dictionary result
+/// (`DictionaryEntry`) both provide it, so they share the same layout.
+abstract interface class WordContent {
+  String get word;
+  String? get partOfSpeech;
+  String? get phonetic;
+  List<Definition> get definitions;
+  List<String> get examples;
+  List<String> get synonyms;
+  List<String> get antonyms;
+  String? get audioUrl;
+  List<WordSource> get sources;
+
+  /// Link to the word on wordnik.com, required by Wordnik's terms when Wordnik picked the word.
+  String? get wordnikUrl;
+}
+
 /// The normalized word shape served by `/api/v1/words`.
 @immutable
-class Word {
+class Word implements WordContent {
   const Word({
     required this.id,
     required this.word,
@@ -81,20 +98,29 @@ class Word {
   }
 
   final String id;
+  @override
   final String word;
 
   /// ISO date (`yyyy-MM-dd`) this word was featured.
   final String date;
+  @override
   final String? partOfSpeech;
+  @override
   final String? phonetic;
+  @override
   final List<Definition> definitions;
+  @override
   final List<String> examples;
+  @override
   final List<String> synonyms;
+  @override
   final List<String> antonyms;
+  @override
   final String? audioUrl;
+  @override
   final List<WordSource> sources;
 
-  /// Link to the word on wordnik.com, required by Wordnik's terms when Wordnik picked the word.
+  @override
   final String? wordnikUrl;
 
   DateTime get day => parseIsoDate(date);

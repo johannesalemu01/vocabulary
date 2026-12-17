@@ -11,7 +11,9 @@ import '../../../core/utils/dates.dart';
 import '../../../core/widgets/basics.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../core/widgets/pressable.dart';
+import '../../../core/widgets/search_field.dart';
 import '../../../core/widgets/states.dart';
+import '../../dictionary/dictionary_providers.dart';
 import '../../favorites/favorites_providers.dart';
 import '../../words/data/word.dart';
 import '../archive_providers.dart';
@@ -85,7 +87,13 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
               ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-                sliver: SliverToBoxAdapter(child: _SearchField(controller: _search, onChanged: _onQueryChanged)),
+                sliver: SliverToBoxAdapter(
+                  child: SearchField(
+                    controller: _search,
+                    hintText: 'Search words or synonyms',
+                    onChanged: _onQueryChanged,
+                  ),
+                ),
               ),
               if (query.isEmpty && (archive.value?.words.length ?? 0) >= 2)
                 const SliverPadding(
@@ -111,6 +119,8 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                               icon: LucideIcons.search,
                               title: 'No matches',
                               message: 'Nothing in your archive matches “$query”.',
+                              actionLabel: 'Look it up',
+                              onAction: () => context.push(dictionaryEntryPath(query)),
                             ),
                     ),
                   ],
@@ -217,51 +227,6 @@ class _ReviewCard extends StatelessWidget {
   }
 }
 
-class _SearchField extends StatelessWidget {
-  const _SearchField({required this.controller, required this.onChanged});
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.only(left: 16, right: 4),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(24)),
-      child: Row(
-        children: [
-          Icon(LucideIcons.search, size: 20, color: c.subtle),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              textInputAction: TextInputAction.search,
-              style: context.text.secondary.copyWith(color: c.ink),
-              decoration: InputDecoration(
-                isCollapsed: true,
-                border: InputBorder.none,
-                hintText: 'Search words or synonyms',
-                hintStyle: context.text.secondary.copyWith(color: c.subtle),
-              ),
-            ),
-          ),
-          if (controller.text.isNotEmpty)
-            IconButton(
-              tooltip: 'Clear search',
-              icon: Icon(LucideIcons.x, size: 18, color: c.subtle),
-              onPressed: () {
-                controller.clear();
-                onChanged('');
-              },
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Date block, word, one-line definition and a saved marker.
 class ArchiveRow extends ConsumerWidget {

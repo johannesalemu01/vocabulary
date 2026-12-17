@@ -7,7 +7,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Plays a word's pronunciation. Recordings come from our backend and are kept on the device so
+/// Plays a word's pronunciation. Recordings are kept on the device after the first play so
 /// they work offline; when there's no recording (or it can't be loaded) the phone's
 /// text-to-speech voice reads the word instead.
 class AudioService {
@@ -108,10 +108,12 @@ class AudioService {
     return _dir = dir;
   }
 
-  // Our audio URLs end in a unique `<date>-<word>.mp3`, which makes a safe, stable file name.
+  // Recordings come from our backend (`<date>-<word>.mp3`) and, for dictionary lookups, from
+  // Merriam-Webster or Wiktionary; the host keeps names from different sites apart.
   static String _fileName(String url) {
-    final segment = Uri.parse(url).pathSegments.lastOrNull ?? 'audio.mp3';
-    final safe = segment.toLowerCase().replaceAll(RegExp(r'[^a-z0-9.\-]'), '_');
+    final uri = Uri.parse(url);
+    final segment = uri.pathSegments.lastOrNull ?? 'audio.mp3';
+    final safe = '${uri.host}_$segment'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9.\-]'), '_');
     return safe.endsWith('.mp3') ? safe : '$safe.mp3';
   }
 }

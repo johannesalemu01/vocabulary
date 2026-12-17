@@ -42,11 +42,12 @@ lib/
     config/                    build-time settings (API_BASE_URL)
     network/                   API client, error mapping, Cached<T>
     storage/                   Hive boxes (JSON strings, no generated adapters)
-    router/                    go_router: 4 tabs + full-screen quiz and word detail
+    router/                    go_router: 5 tabs + full-screen quiz, word detail and dictionary results
     theme/                     colors, type scale, ThemeData (light and dark)
     widgets/                   buttons, chips, states, skeletons, motion
   features/
     words/                     Today, word detail, WordView, repository (network first, cache fallback)
+    dictionary/                look up any word, recent searches, results kept for offline use
     quiz/                      quiz session, results, repository, best scores
     archive/                   paged, searchable archive and weekly review entry point
     favorites/                 saved words (stored whole, so they work offline)
