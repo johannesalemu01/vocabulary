@@ -3,6 +3,31 @@
 The Flutter app (Android and iOS). It only talks to the WordDaily backend in `../api`. It never
 calls Wordnik, Merriam-Webster or the Free Dictionary itself, and it holds no API keys.
 
+## Install the latest build
+
+Every push to `main` that changes `app/` builds a release APK on GitHub Actions
+(`.github/workflows/android-release.yml`) and publishes it as a GitHub release. It talks to the
+hosted API at `https://vocabulary-uqg1.onrender.com`. On the phone, open:
+
+https://github.com/johannesalemu01/vocabulary/releases/latest/download/worddaily.apk
+
+and install it over the existing app. To build without pushing, use **Actions → Android release →
+Run workflow**.
+
+### Signing key
+
+Android only installs an update signed with the same key as the installed app. The release key
+lives outside the repository:
+
+- `~/.android/worddaily-release.jks`: the keystore.
+- `android/key.properties`: its path, alias and password. Git ignores this file.
+- GitHub secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`:
+  the same key for CI. GitHub can't give them back, so keep a backup of the keystore and password.
+
+If the key is lost, the next build can only be installed after uninstalling the app, which deletes
+its saved words, streak and history. Without `key.properties`, local release builds use the debug
+key instead.
+
 ## Run on an Android phone (USB)
 
 1. On the phone, turn on **Developer options → USB debugging**, plug it in and accept the prompt.
