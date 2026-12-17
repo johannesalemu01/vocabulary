@@ -22,6 +22,8 @@ const LOCK_TTL_MS = 10 * 60_000;
 const NO_REPEAT_DAYS = 365;
 const MIN_AUDIO_BYTES = 1_000;
 const MAX_AUDIO_BYTES = 2_000_000;
+/** After a failed on-demand run, app requests serve the latest word for this long before retrying. */
+const ON_DEMAND_RETRY_MS = 10 * 60_000;
 
 export interface DailyJobDeps {
   db: Db;
@@ -53,7 +55,45 @@ interface ChosenWord {
 }
 
 export class DailyWordJob {
+  private onDemand: Promise<void> | null = null;
+  private onDemandFailedAt: number | null = null;
+
   constructor(private readonly deps: DailyJobDeps) {}
+
+  /**
+   * Creates today's word now if the scheduled run hasn't (e.g. the server was off or asleep at
+   * 00:05 UTC). Waits at most `waitMs`; a slower run carries on in the background. After a
+   * failure it doesn't retry for a while, so a provider outage can't turn every app open into
+   * a new run.
+   */
+  async ensureToday(waitMs = 8_000): Promise<void> {
+    const clock = this.deps.now ?? (() => new Date());
+    if (this.onDemandFailedAt !== null && clock().getTime() - this.onDemandFailedAt < ON_DEMAND_RETRY_MS) return;
+
+    this.onDemand ??= this.run({ trigger: 'REQUEST' })
+      .then(
+        () => {
+          this.onDemandFailedAt = null;
+        },
+        (error: unknown) => {
+          this.onDemandFailedAt = clock().getTime();
+          this.deps.logger.error({ err: error instanceof Error ? error.message : String(error) }, 'on-demand daily job failed');
+        },
+      )
+      .finally(() => {
+        this.onDemand = null;
+      });
+
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, waitMs);
+    });
+    try {
+      await Promise.race([this.onDemand, timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   async run(options: { trigger: JobTrigger; date?: Date; force?: boolean }): Promise<JobOutcome> {
     const day = utcDay(options.date ?? (this.deps.now ?? (() => new Date()))());

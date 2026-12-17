@@ -19,13 +19,15 @@ export class AppError extends Error {
     readonly code: ErrorCode,
     message: string,
     readonly details?: ErrorDetail[],
+    /** Extra fields for the client, e.g. spelling suggestions on a dictionary miss. */
+    readonly extra?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'AppError';
   }
 
-  static notFound(message = 'Resource not found'): AppError {
-    return new AppError(404, 'NOT_FOUND', message);
+  static notFound(message = 'Resource not found', extra?: Record<string, unknown>): AppError {
+    return new AppError(404, 'NOT_FOUND', message, undefined, extra);
   }
 
   static badRequest(message: string, details?: ErrorDetail[]): AppError {
@@ -62,9 +64,14 @@ export class ExternalApiError extends Error {
 }
 
 export interface ErrorBody {
-  error: { code: ErrorCode; message: string; details?: ErrorDetail[] };
+  error: { code: ErrorCode; message: string; details?: ErrorDetail[] } & Record<string, unknown>;
 }
 
-export function errorBody(code: ErrorCode, message: string, details?: ErrorDetail[]): ErrorBody {
-  return { error: { code, message, ...(details?.length ? { details } : {}) } };
+export function errorBody(
+  code: ErrorCode,
+  message: string,
+  details?: ErrorDetail[],
+  extra?: Record<string, unknown>,
+): ErrorBody {
+  return { error: { ...extra, code, message, ...(details?.length ? { details } : {}) } };
 }

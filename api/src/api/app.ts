@@ -5,10 +5,12 @@ import { pinoHttp } from 'pino-http';
 import type { Logger } from '../lib/logger.js';
 import type { Db } from '../lib/prisma.js';
 import type { DailyWordJob } from '../services/daily-word-job.js';
+import type { Dictionary } from '../services/dictionary.js';
 import type { AudioStorage } from '../storage/storage.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { apiRateLimit } from './middleware/rate-limit.js';
 import { adminRouter } from './routes/admin.js';
+import { dictionaryRouter } from './routes/dictionary.js';
 import { healthRouter } from './routes/health.js';
 import { quizRouter } from './routes/quiz.js';
 import { wordsRouter } from './routes/words.js';
@@ -17,10 +19,15 @@ export interface AppDeps {
   db: Db;
   storage: AudioStorage;
   job: DailyWordJob;
+  dictionary: Dictionary;
+  /** Create today's word when the app asks for it before the scheduled run has. */
+  generateOnDemand: boolean;
   logger: Logger;
   adminToken: string | undefined;
   corsOrigins: string[];
   rateLimit: { windowMs: number; limit: number };
+  /** Stricter limit for dictionary searches, which can cost external calls. */
+  lookupRateLimit: { windowMs: number; limit: number };
   trustProxy: number;
   /** Directory to serve under /media when using local-disk storage. */
   localMediaDir: string | null;
@@ -55,7 +62,16 @@ export function createApp(deps: AppDeps): Express {
   api.use('/health', healthRouter({ db: deps.db, version: deps.version }));
   api.use('/admin', adminRouter({ job: deps.job, adminToken: deps.adminToken }));
   api.use(apiRateLimit(deps.rateLimit));
-  api.use('/words', wordsRouter({ db: deps.db, storage: deps.storage, now }));
+  api.use(
+    '/words',
+    wordsRouter({
+      db: deps.db,
+      storage: deps.storage,
+      now,
+      ...(deps.generateOnDemand ? { ensureToday: () => deps.job.ensureToday() } : {}),
+    }),
+  );
+  api.use('/dictionary', apiRateLimit(deps.lookupRateLimit), dictionaryRouter({ dictionary: deps.dictionary }));
   api.use('/quiz', quizRouter({ db: deps.db, storage: deps.storage, now }));
 
   app.use('/api/v1', api);

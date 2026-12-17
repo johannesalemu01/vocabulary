@@ -128,3 +128,19 @@ export function normalizeMerriamWebster(raw: unknown, word: string, source: Prov
     audioUrl: audioFile ? mwAudioUrl(audioFile) : null,
   };
 }
+
+const MAX_SUGGESTIONS = 6;
+
+/**
+ * When MW doesn't know a word it returns similar spellings as plain strings
+ * (e.g. "assauge" → ["assuage", ...]). Returns them, or [] for a normal entry response.
+ */
+export function mwSuggestions(raw: unknown, word: string): string[] {
+  if (!Array.isArray(raw)) return [];
+  const target = word.toLowerCase();
+  return uniqueCaseInsensitive(
+    raw.filter((item): item is string => typeof item === 'string').map((item) => item.trim()),
+  )
+    .filter((item) => item.length > 0 && item.toLowerCase() !== target)
+    .slice(0, MAX_SUGGESTIONS);
+}

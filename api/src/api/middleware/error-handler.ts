@@ -9,7 +9,7 @@ export const notFoundHandler: RequestHandler = (req, res) => {
 export function errorHandler(logger: Logger): ErrorRequestHandler {
   return (error, req, res, _next) => {
     if (error instanceof AppError) {
-      res.status(error.status).json(errorBody(error.code, error.message, error.details));
+      res.status(error.status).json(errorBody(error.code, error.message, error.details, error.extra));
       return;
     }
     // Malformed JSON bodies from express.json()

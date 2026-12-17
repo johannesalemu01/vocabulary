@@ -56,6 +56,8 @@ Set `STORAGE_DRIVER=s3` and fill in `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_
 ### Upgrading API plans
 
 Raise `BUDGET_*_PER_DAY` in the environment. Limits are enforced per provider and in total, per UTC day.
+Dictionary searches have their own allowance (`LOOKUP_BUDGET_*_PER_DAY`), counted separately so a busy
+day of searching can't stop the next word from being created. Repeat searches come from the cache and cost nothing.
 
 ## API
 
@@ -68,11 +70,12 @@ Base path `/api/v1`. Successful responses are `{ "data": ... }`. Errors are alwa
 | Method & path | Description |
 |---|---|
 | `GET /health` | Liveness + database check (503 when the DB is unreachable) |
-| `GET /words/today` | Today's word (UTC). Falls back to the latest word if today's isn't ready; check `date`. |
+| `GET /words/today` | Today's word (UTC). If the scheduled run was missed, creates it on the spot (waits up to 8 s); otherwise falls back to the latest word, so check `date`. |
 | `GET /words/:date` | Word for `YYYY-MM-DD` |
 | `GET /words?page=1&limit=20&q=eph` | Archive, newest first; `q` searches words and synonyms. Includes `pagination`. |
 | `GET /words/:id/quiz` | The word plus its 4–5 stored questions |
 | `GET /quiz/review?days=7&limit=10` | Mixed review quiz from the last N days (1–30) |
+| `GET /dictionary/:term` | Looks up any word or short phrase (letters, spaces, `-`, `'`; up to 40). Past words of the day come from the database and include `featured: { date, wordId }`. A miss is a 404 with `error.suggestions` (similar spellings); 503 when every provider is down or today's lookup budget is used up. Limited to `LOOKUP_RATE_LIMIT_MAX` per minute per client. |
 | `POST /admin/refresh-today` | Runs the daily job. `Authorization: Bearer $ADMIN_TOKEN`. Body: `{ "force": true, "date": "2026-12-15" }` (both optional) |
 
 Example:

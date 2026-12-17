@@ -8,16 +8,19 @@ const VERSION = process.env.npm_package_version ?? '0.1.0';
 
 async function main(): Promise<void> {
   const env = loadEnv();
-  const { logger, db, storage, job } = createContainer(env);
+  const { logger, db, storage, job, dictionary } = createContainer(env);
 
   const app = createApp({
     db,
     storage,
     job,
+    dictionary,
+    generateOnDemand: env.DAILY_JOB_ENABLED,
     logger,
     adminToken: env.ADMIN_TOKEN,
     corsOrigins: env.CORS_ORIGINS,
     rateLimit: { windowMs: env.RATE_LIMIT_WINDOW_MS, limit: env.RATE_LIMIT_MAX },
+    lookupRateLimit: { windowMs: env.RATE_LIMIT_WINDOW_MS, limit: env.LOOKUP_RATE_LIMIT_MAX },
     trustProxy: env.TRUST_PROXY,
     localMediaDir: localMediaDir(storage),
     version: VERSION,

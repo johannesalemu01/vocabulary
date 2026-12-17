@@ -25,16 +25,25 @@ const archiveQuery = z.object({
 
 const idParam = z.object({ id: z.string().min(1).max(40) });
 
-export function wordsRouter(deps: { db: Db; storage: AudioStorage; now: () => Date }): Router {
-  const { db, storage, now } = deps;
+export function wordsRouter(deps: {
+  db: Db;
+  storage: AudioStorage;
+  now: () => Date;
+  /** Creates today's word if it's missing; absent when the daily job is disabled on this server. */
+  ensureToday?: () => Promise<void>;
+}): Router {
+  const { db, storage, now, ensureToday } = deps;
   const router = Router();
 
   router.get('/today', async (_req, res) => {
     const today = utcDay(now());
-    // If today's job hasn't run yet (or failed), serve the most recent word; its `date` tells the client.
-    const word =
-      (await db.word.findUnique({ where: { date: today } })) ??
-      (await db.word.findFirst({ where: { date: { lte: today } }, orderBy: { date: 'desc' } }));
+    let word = await db.word.findUnique({ where: { date: today } });
+    if (!word && ensureToday) {
+      await ensureToday();
+      word = await db.word.findUnique({ where: { date: today } });
+    }
+    // If today's word still isn't ready, serve the most recent one; its `date` tells the client.
+    word ??= await db.word.findFirst({ where: { date: { lte: today } }, orderBy: { date: 'desc' } });
     if (!word) throw AppError.notFound('No word has been published yet');
     res.json({ data: toWordDto(word, storage) });
   });
